@@ -23,6 +23,18 @@ jobs:
         run: swift test
 
       # No signing identity on CI: the app, CLI and TouchDesigner plugins
-      # build and are ad-hoc signed.
+      # build and are ad-hoc signed. This also builds both slices and fails if
+      # any binary in the bundle is missing one.
       - name: Bundle the app
         run: scripts/bundle.sh --dmg
+
+  # The arm64 runner above compiles the x86_64 slice but never runs it, and
+  # the depth pass's AVX2 path only exists in that slice. Same flags as
+  # scripts/bundle.sh gives the x86_64 build.
+  intel:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and test the x86_64 slice
+        run: swift test -Xcc -mavx2
