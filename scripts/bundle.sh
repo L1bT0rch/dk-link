@@ -31,17 +31,25 @@ STAMP="$VERSION+$(git rev-parse --short HEAD 2>/dev/null || echo local)"
 
 # Universal: each slice is built on its own and the Mach-O files are merged
 # below; everything Sparkle ships is already universal in its xcframework.
-# Every Intel Mac that runs the deployment target (macOS 14) has AVX2, and the
-# depth pass only takes its vector path when the compiler can see it, so the
-# x86_64 slice is built with it. The pass stays bit-identical to the scalar
-# path: its intrinsics add and multiply separately and the file turns FP
-# contraction off, so no FMA is emitted anywhere.
+# Every Intel Mac that runs the deployment target (macOS 14) has AVX2 and FMA
+# (both arrived with Haswell), and the x86_64 slice is built with both:
+# - AVX2 is what the depth pass's vector path needs. The pass stays
+#   bit-identical to its scalar path: its intrinsics add and multiply
+#   separately and the file turns FP contraction off. (The one fused
+#   instruction the compiler emits there is its expansion of
+#   fmodf(x, 2.0f) on a whole number, where every step is exact.)
+# - FMA makes the rest of the C code round the way the arm64 slice does.
+#   clang contracts a*b + c into one fused operation wherever the target has
+#   FMA, which arm64 always does; without it x86_64 rounds twice, and in
+#   openk4a_calibration.c's unprojection that moved radialToZ by a unit on
+#   1991 entries and a WFOV unbinned depth pixel by 0.1 mm. With it the two
+#   slices decode the fixtures to the same bits.
 MIN=14.0
 ARCHS="arm64 x86_64"
 for arch in $ARCHS; do
   triple="${arch}-apple-macosx${MIN}"
   FLAGS=""
-  [ "$arch" = x86_64 ] && FLAGS="-Xcc -mavx2"
+  [ "$arch" = x86_64 ] && FLAGS="-Xcc -mavx2 -Xcc -mfma"
   # shellcheck disable=SC2086
   swift build -c release --triple "$triple" $FLAGS --product DKLinkApp
   # shellcheck disable=SC2086

@@ -44,4 +44,4 @@ jobs:
         env:
           DKLINK_SKIP_GPU_TESTS: "1"
           DKLINK_SKIP_TIMING_TESTS: "1"
-        run: swift test -Xcc -mavx2
+        run: swift test -Xcc -mavx2 -Xcc -mfma

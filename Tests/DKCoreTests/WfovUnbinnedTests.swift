@@ -114,10 +114,9 @@ final class WfovUnbinnedTests: XCTestCase {
         XCTAssertGreaterThan(Double(both) / Double(both + onlyOurs), 0.99, "precision: \(onlyOurs) pixels only we keep")
         XCTAssertGreaterThan(Double(both) / Double(both + onlyOracle), 0.97, "recall: \(onlyOracle) pixels only the engine keeps")
 
-        // The recorded answer, exactly (debug and release builds agree); on
-        // x86_64 one pixel lands a unit away (see depthMismatches).
+        // The recorded answer, exactly (debug and release builds agree).
         let golden = FrameTests.readPGM(FrameTests.fixture("wfov_unbinned.depth.pgm"))
-        XCTAssertEqual(FrameTests.depthMismatches(decoded.depth, golden.pixels, x86_64Pixels: 4), "")
+        XCTAssertEqual(FrameTests.mismatches(decoded.depth, golden.pixels), "")
         let goldenIR = FrameTests.readPGM(FrameTests.fixture("wfov_unbinned.ir.pgm"))
         XCTAssertEqual(FrameTests.mismatches(decoded.ir, goldenIR.pixels), "")
         if let metal = Self.decode(K4A_DEPTH_MODE_WFOV_UNBINNED, raw: raw, width: 1024, height: 1024, metal: true) {
