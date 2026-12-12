@@ -36,5 +36,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The runner is a virtual machine: its paravirtual Metal device gives
+      # results that change from run to run and renders black, and it is too
+      # slow for the wall-clock bounds. The CPU checks, which are what this
+      # job is for, all still run.
       - name: Build and test the x86_64 slice
+        env:
+          DKLINK_SKIP_GPU_TESTS: "1"
+          DKLINK_SKIP_TIMING_TESTS: "1"
         run: swift test -Xcc -mavx2
