@@ -37,6 +37,27 @@ final class FrameTests: XCTestCase {
     }
 
     /// A short description of how two planes differ, or "" when they do not.
+    /// The depth fixtures were recorded on arm64. The tables the pass builds
+    /// with libm (__sincosf for the phase rotation, exp for the filter
+    /// weights) come from a different libm on x86_64, which differs from
+    /// arm64's in the last place for some arguments: enough to move the odd
+    /// pixel by one unit. On arm64 the answer is held exactly; on x86_64 to at
+    /// most `pixels` pixels, each off by one. Empty when it holds.
+    static func depthMismatches(_ a: [UInt16], _ golden: [UInt16], x86_64Pixels pixels: Int) -> String {
+        let exact = mismatches(a, golden)
+        #if arch(arm64)
+        return exact
+        #else
+        guard a.count == golden.count else { return exact }
+        var count = 0, worst = 0
+        for i in 0..<a.count where a[i] != golden[i] {
+            count += 1
+            worst = max(worst, abs(Int(a[i]) - Int(golden[i])))
+        }
+        return count <= pixels && worst <= 1 ? "" : exact
+        #endif
+    }
+
     static func mismatches(_ a: [UInt16], _ b: [UInt16]) -> String {
         guard a.count == b.count else { return "sizes \(a.count) vs \(b.count)" }
         var count = 0
